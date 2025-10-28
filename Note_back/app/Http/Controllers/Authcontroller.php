@@ -6,25 +6,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Tymon\JWTAuth\Exceptions\JWTException;
-
+use App\Services\EmailService;
 class Authcontroller extends Controller
 {
     public function register(Request $request){
         $validate= $request->validate([
-            'Fullname'=>'required|min:4',
+            'fullname'=>'required|min:4',
             'email'=>'email|required',
-            'password'=>'required|min:6'
+            'pass'=>'required|min:6'
         ]);
         $per = Persone::create([
-            'Fullname'=>$request->Fullname,
+            'Fullname'=>$request->fullname,
             'email'=>$request->email,
-            'password'=>Hash::make($request->password)
+            'password'=>Hash::make($request->pass)
         ]);
         if (!$per) {
             return response()->json(['msg'=>'error']);
         }
         return response()->json(['msg'=>'user created!!!']);
     }
+
     public function login(Request $request){
         $info=$request->only(['email','password']);
         $token=Auth()->attempt($info);
@@ -35,6 +36,19 @@ class Authcontroller extends Controller
         }
         return $this->respondWithToken($token);
     }
+
+    public function passback(Request $request,EmailService $emailService){
+        $email=$request->email;
+        $persone=Persone::where('email',$email)->first();
+        if (!$persone) {
+            return response()->json(['msg'=>'you need to signup!!!']);
+        }
+        $password=$emailService->sendemail($email);
+        $persone->password=Hash::make($password);
+        $persone->save();
+        return response()->json(['msg'=>'your password have been updated ,check your email!!']);
+    }
+
     public function logout(Request $request){
         try {
         $req=Auth::logout();
@@ -43,10 +57,12 @@ class Authcontroller extends Controller
             return response()->json(['error' => 'Token is missing'], 401);
         }
     }
+
     public function me(Request $request){
         $data=Auth::user();
         return response()->json($data);
     }
+
     public function respondWithToken($token){
         $req=[
             'acces_token'=>$token,
@@ -55,4 +71,5 @@ class Authcontroller extends Controller
         ];
         return response()->json($req);
     }
+
 }

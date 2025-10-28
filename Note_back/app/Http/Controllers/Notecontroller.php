@@ -34,14 +34,20 @@ class Notecontroller extends Controller
         $note->save();
         return response()->json(['msg'=>'Note updated']);
     }
+
     public function Favorite(Request $request,$id){
         $data=Auth::user();
         $user=$data->id;
         $note=Note::where('user_id',$user)->where('id',$id)->first();
-        $note->is_favorite=true;
+        if ($note->is_favorite==false) {
+            $note->is_favorite=true;
+        }else {
+            $note->is_favorite==false;
+        }
         $note->save();
         return response()->json(['msg'=>'Note placed in favorite']);
     }
+
     public function Trash(Request $request,$id){
         $data=Auth::user();
         $user=$data->id;
@@ -51,6 +57,7 @@ class Notecontroller extends Controller
         $note->save();
         return response()->json(['msg'=>'Note placed in trash']);
     }
+
     public function Delete(Request $request,$id){
         $data=Auth::user();
         $user=$data->id;
@@ -58,4 +65,14 @@ class Notecontroller extends Controller
         $note->delete();
         return response()->json(['msg'=>'Note deleted']);
     }
+
+    public function restourer(Request $request,$id){
+        $data=Auth::user();
+        $user=$data->id;
+        $note=Note::where('user_id',$user)->where('id',$id)->first();
+        $note->is_trash=false;
+        $note->save();
+        return response()->json(['msg'=>'Note restoured']);
+    }
+
 }
